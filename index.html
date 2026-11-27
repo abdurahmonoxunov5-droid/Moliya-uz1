@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mening Moliyam — Xarajatlar va Balans</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 text-2xl mb-3">💰</div>
+        <h1 class="text-2xl font-bold text-white">Mening Moliyam</h1>
+        <p class="text-sm text-slate-400 mt-1">UZS kirim-chiqim, kartalar, grafik va qarzlar</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 bg-slate-800/70 p-1 rounded-xl mb-5">
+        <button id="tabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg text-sm font-medium bg-emerald-500 text-slate-950">Kirish</button>
+        <button id="tabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-sm font-medium text-slate-300">Ro'yxatdan o'tish</button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuth(event)" class="space-y-4">
+        <div id="nameField" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">Ismingiz</label>
+          <input id="authName" type="text" placeholder="Masalan: Jasur" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Login yoki Email</label>
+          <input id="authLogin" type="text" required placeholder="jasur_uz yoki jasur@mail.uz" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Parol</label>
+          <input id="authPassword" type="password" required placeholder="Kamida 4 belgi" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <p id="authError" class="text-xs text-rose-400 hidden"></p>
+        <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition">Kirish</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP SCREEN -->
+  <div id="appScreen" class="hidden max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <div>
+        <h1 class="text-xl font-bold text-white flex items-center gap-2">
+          <span>💼</span> Shaxsiy Moliya Paneli
+        </h1>
+        <p class="text-xs text-slate-400 mt-0.5">Foydalanuvchi: <span id="currentUserLabel" class="text-emerald-400 font-medium"></span> • Valyuta: UZS (so'm)</p>
+      </div>
+      <button onclick="logout()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 border border-slate-700 text-xs font-medium transition">Chiqish</button>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Umumiy balans</p>
+        <p id="totalBalance" class="text-xl font-bold text-white mt-1">0 so'm</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Jami kirim (Daxod)</p>
+        <p id="totalIncome" class="text-xl font-bold text-emerald-400 mt-1">0 so'm</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Jami chiqim (Rasxod)</p>
+        <p id="totalExpense" class="text-xl font-bold text-rose-400 mt-1">0 so'm</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <p class="text-xs text-slate-400">Sof foyda (Daxod − Rasxod)</p>
+        <p id="netProfit" class="text-xl font-bold text-sky-400 mt-1">0 so'm</p>
+      </div>
+    </section>
+
+    <!-- Cards Section + Add Card -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-white">💳 Kartalar va hamyonlar (oxirgi 4 raqam)</h2>
+      </div>
+      <form onsubmit="addCard(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <select id="cardType" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white">
+          <option value="Uzcard">Uzcard</option>
+          <option value="Humo">Humo</option>
+          <option value="Visa">Visa</option>
+          <option value="Mastercard">Mastercard</option>
+          <option value="Naqd">Naqd pul</option>
+        </select>
+        <input id="cardLast4" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="Oxirgi 4 raqam (masalan: 4821)" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white" />
+        <input id="cardBalance" type="number" step="1" required placeholder="Boshlang'ich balans (so'm)" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm">+ Karta qo'shish</button>
+      </form>
+      <div id="cardsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- Transaction Form + Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Add Transaction -->
+      <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-semibold text-white">➕ Kirim / Chiqim qo'shish</h2>
+        <form onsubmit="addTransaction(event)" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="txType" onchange="updateCategoryOptions()" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white">
+              <option value="expense">Chiqim (Rasxod)</option>
+              <option value="income">Kirim (Daxod)</option>
+            </select>
+            <select id="txCard" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="txCategory" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white"></select>
+            <input id="txAmount" type="number" min="1" step="1" required placeholder="Summa (so'm)" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white" />
+          </div>
+          <input id="txNote" type="text" placeholder="Izoh (masalan: Tushlik, Taxi, Oylik)" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm">Saqlash</button>
+        </form>
+      </div>
+
+      <!-- Charts -->
+      <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-semibold text-white">📊 Grafik chizma: Rasxod, Daxod va Foyda</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <div class="h-60">
+            <canvas id="summaryBarChart"></canvas>
+          </div>
+          <div class="h-60">
+            <canvas id="expensePieChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transactions History -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <h2 class="text-base font-semibold text-white">🧾 Oxirgi operatsiyalar</h2>
+      <div id="txList" class="divide-y divide-slate-800 text-sm"></div>
+    </section>
+
+    <!-- Debt (Qarz oldi-berdi) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <h2 class="text-base font-semibold text-white">🤝 Qarz oldi-berdi</h2>
+      <form onsubmit="addDebt(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <select id="debtType" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white">
+          <option value="lent">Men qarz berdim (Haqdor)</option>
+          <option value="borrowed">Men qarz oldim (Qarzdor)</option>
+        </select>
+        <input id="debtPerson" type="text" required placeholder="Shaxs ismi (masalan: Sardor)" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white" />
+        <input id="debtAmount" type="number" min="1" step="1" required placeholder="Summa (so'm)" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-sm">+ Qarz qo'shish</button>
+      </form>
+      <div id="debtList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+  </div>
+
+  <script>
+    const USERS_KEY = 'moliya_uz_users_v1';
+    const SESSION_KEY = 'moliya_uz_session_v1';
+
+    const EXPENSE_CATS = ['Oziq-ovqat', 'Transport', 'Kommunal', 'Kiyim-kechak', 'Sog\'liq', 'Boshqa xarajat'];
+    const INCOME_CATS = ['Oylik maosh', 'Biznes / Savdo', 'Bonus', 'Boshqa kirim'];
+
+    let authMode = 'login';
+    let currentUser = null;
+    let barChart = null;
+    let pieChart = null;
+
+    function formatUZS(n) {
+      return Number(n || 0).toLocaleString('uz-UZ') + " so'm";
+    }
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('nameField').classList.toggle('hidden', !isReg);
+      document.getElementById('authSubmitBtn').textContent = isReg ? "Ro'yxatdan o'tish" : 'Kirish';
+      document.getElementById('tabLogin').className = 'py-2 rounded-lg text-sm font-medium ' + (!isReg ? 'bg-emerald-500 text-slate-950' : 'text-slate-300');
+      document.getElementById('tabRegister').className = 'py-2 rounded-lg text-sm font-medium ' + (isReg ? 'bg-emerald-500 text-slate-950' : 'text-slate-300');
+      document.getElementById('authError').classList.add('hidden');
+    }
+
+    function handleAuth(e) {
+      e.preventDefault();
+      const login = document.getElementById('authLogin').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const name = document.getElementById('authName').value.trim() || login;
+      const errEl = document.getElementById('authError');
+      const users = getUsers();
+
+      if (password.length < 4) {
+        errEl.textContent = "Parol kamida 4 ta belgidan iborat bo'lsin.";
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (authMode === 'register') {
+        if (users[login]) {
+          errEl.textContent = "Bu login allaqachon ro'yxatdan o'tgan.";
+          errEl.classList.remove('hidden');
+          return;
+        }
+        users[login] = {
+          name,
+          password,
+          cards: [{ id: Date.now(), type: 'Uzcard', last4: '8888', balance: 0 }],
+          transactions: [],
+          debts: []
+        };
+        saveUsers(users);
+      } else {
+        if (!users[login] || users[login].password !== password) {
+          errEl.textContent = "Login yoki parol noto'g'ri.";
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
+
+      localStorage.setItem(SESSION_KEY, login);
+      openApp(login);
+    }
+
+    function logout() {
+      localStorage.removeItem(SESSION_KEY);
+      currentUser = null;
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+    }
+
+    function getUserData() {
+      const users = getUsers();
+      return users[currentUser];
+    }
+
+    function updateUserData(fn) {
+      const users = getUsers();
+      fn(users[currentUser]);
+      saveUsers(users);
+      renderApp();
+    }
+
+    function openApp(login) {
+      currentUser = login;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      updateCategoryOptions();
+      renderApp();
+    }
+
+    function updateCategoryOptions() {
+      const type = document.getElementById('txType').value;
+      const cats = type === 'income' ? INCOME_CATS : EXPENSE_CATS;
+      document.getElementById('txCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function addCard(e) {
+      e.preventDefault();
+      const type = document.getElementById('cardType').value;
+      const last4 = document.getElementById('cardLast4').value.trim();
+      const balance = Number(document.getElementById('cardBalance').value || 0);
+      if (!/^\d{4}$/.test(last4)) return alert("Kartaning oxirgi 4 ta raqamini kiriting.");
+
+      updateUserData(u => {
+        u.cards.push({ id: Date.now(), type, last4, balance });
+      });
+      e.target.reset();
+    }
+
+    function addTransaction(e) {
+      e.preventDefault();
+      const type = document.getElementById('txType').value;
+      const cardId = Number(document.getElementById('txCard').value);
+      const category = document.getElementById('txCategory').value;
+      const amount = Number(document.getElementById('txAmount').value);
+      const note = document.getElementById('txNote').value.trim() || category;
+
+      updateUserData(u => {
+        const card = u.cards.find(c => c.id === cardId);
+        if (card) {
+          card.balance += (type === 'income' ? amount : -amount);
+        }
+        u.transactions.unshift({
+          id: Date.now(),
+          type,
+          cardLabel: card ? `${card.type} •••• ${card.last4}` : 'Karta',
+          category,
+          amount,
+          note,
+          date: new Date().toLocaleDateString('uz-UZ')
+        });
+      });
+      e.target.reset();
+      updateCategoryOptions();
+    }
+
+    function addDebt(e) {
+      e.preventDefault();
+      const type = document.getElementById('debtType').value;
+      const person = document.getElementById('debtPerson').value.trim();
+      const amount = Number(document.getElementById('debtAmount').value);
+
+      updateUserData(u => {
+        u.debts.unshift({
+          id: Date.now(),
+          type,
+          person,
+          amount,
+          paid: false
+        });
+      });
+      e.target.reset();
+    }
+
+    function toggleDebtPaid(id) {
+      updateUserData(u => {
+        const d = u.debts.find(item => item.id === id);
+        if (d) d.paid = !d.paid;
+      });
+    }
+
+    function renderApp() {
+      const u = getUserData();
+      document.getElementById('currentUserLabel').textContent = `${u.name} (@${currentUser})`;
+
+      const cardsTotal = u.cards.reduce((s, c) => s + Number(c.balance || 0), 0);
+      const incomeTotal = u.transactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+      const expenseTotal = u.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+      const profitTotal = incomeTotal - expenseTotal;
+
+      document.getElementById('totalBalance').textContent = formatUZS(cardsTotal);
+      document.getElementById('totalIncome').textContent = formatUZS(incomeTotal);
+      document.getElementById('totalExpense').textContent = formatUZS(expenseTotal);
+      document.getElementById('netProfit').textContent = formatUZS(profitTotal);
+
+      // Cards list & select
+      document.getElementById('cardsList').innerHTML = u.cards.map(c => `
+        <div class="p-4 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-400">${c.type}</p>
+            <p class="text-base font-mono font-semibold text-white">•••• ${c.last4}</p>
+          </div>
+          <p class="text-sm font-bold text-emerald-400">${formatUZS(c.balance)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('txCard').innerHTML = u.cards.map(c =>
+        `<option value="${c.id}">${c.type} •••• ${c.last4}</option>`
+      ).join('');
+
+      // Transactions list
+      const txEl = document.getElementById('txList');
+      if (!u.transactions.length) {
+        txEl.innerHTML = `<p class="text-slate-400 py-4 text-center">Hali kirim yoki chiqim kiritilmagan.</p>`;
+      } else {
+        txEl.innerHTML = u.transactions.map(t => `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-medium text-white">${t.note} <span class="text-xs text-slate-400">(${t.category} • ${t.cardLabel})</span></p>
+              <p class="text-xs text-slate-500">${t.date}</p>
+            </div>
+            <p class="font-semibold ${t.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">
+              ${t.type === 'income' ? '+' : '-'}${formatUZS(t.amount)}
+            </p>
+          </div>
+        `).join('');
+      }
+
+      // Debts list
+      const debtEl = document.getElementById('debtList');
+      if (!u.debts.length) {
+        debtEl.innerHTML = `<p class="text-slate-400 text-sm">Qarz yozuvlari yo'q.</p>`;
+      } else {
+        debtEl.innerHTML = u.debts.map(d => `
+          <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-medium text-white ${d.paid ? 'line-through text-slate-500' : ''}">${d.person}</p>
+              <p class="text-xs ${d.type === 'lent' ? 'text-sky-400' : 'text-amber-300'}">
+                ${d.type === 'lent' ? 'Men qarz berdim' : 'Men qarz oldim'} • ${formatUZS(d.amount)}
+              </p>
+            </div>
+            <button onclick="toggleDebtPaid(${d.id})" class="px-3 py-1.5 rounded-lg text-xs font-medium ${d.paid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-white'}">
+              ${d.paid ? "To'langan ✓" : "To'landi deb belgilash"}
+            </button>
+          </div>
+        `).join('');
+      }
+
+      renderCharts(incomeTotal, expenseTotal, profitTotal, u.transactions);
+    }
+
+    function renderCharts(income, expense, profit, transactions) {
+      const barCtx = document.getElementById('summaryBarChart').getContext('2d');
+      if (barChart) barChart.destroy();
+      barChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Daxod', 'Rasxod', 'Foyda'],
+          datasets: [{
+            label: "UZS (so'm)",
+            data: [income, expense, profit],
+            backgroundColor: ['#10b981', '#f43f5e', '#38bdf8'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }
+          }
+        }
+      });
+
+      const catMap = {};
+      transactions.filter(t => t.type === 'expense').forEach(t => {
+        catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount);
+      });
+      const labels = Object.keys(catMap);
+      const values = Object.values(catMap);
+
+      const pieCtx = document.getElementById('expensePieChart').getContext('2d');
+      if (pieChart) pieChart.destroy();
+      pieChart = new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+          labels: labels.length ? labels : ['Rasxod yo\'q'],
+          datasets: [{
+            data: values.length ? values : [1],
+            backgroundColor: ['#f43f5e', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 12 } }
+          }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const session = localStorage.getItem(SESSION_KEY);
+      const users = getUsers();
+      if (session && users[session]) {
+        openApp(session);
+      }
+    });
+  </script>
+</body>
+</html>
